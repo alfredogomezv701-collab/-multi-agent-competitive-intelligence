@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}{{ company_name }} - Analysis Report{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <!-- Back Button -->
+    <div class="mb-6">
+        <a href="/" class="inline-flex items-center text-slate-400 hover:text-slate-100 transition-colors">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+            </svg>
+            Back to Home
+        </a>
+    </div>
+
+    <!-- Company Header -->
+    <div class="mb-8">
+        <h1 class="text-4xl font-bold text-slate-100 mb-2">{{ company_name }}</h1>
+        {% if features and features.features %}
+        <div class="flex items-baseline space-x-2">
+            <span class="text-2xl font-bold text-accent font-mono">
+                {{ "%.1f"|format((features.features.values()|map(attribute='score')|sum) / (features.features|length)) }}/10
+            </span>
+            <span class="text-slate-500">Overall Score</span>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Metrics Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <!-- Cost -->
+        <div class="bg-slate-800 border border-slate-700 rounded-lg p-6">
+            <div class="text-sm text-slate-400 mb-1">Total Cost</div>
+            <div class="text-3xl font-bold font-mono text-slate-100">${{ "%.4f"|format(total_cost) if total_cost else '0.0000' }}</div>
+        </div>
+
+        <!-- Tokens -->
+        <div class="bg-slate-800 border border-slate-700 rounded-lg p-6">
+            <div class="text-sm text-slate-400 mb-1">Tokens Used</div>
+            <div class="text-3xl font-bold font-mono text-slate-100">{{ "{:,}".format(total_tokens) if total_tokens else '0' }}</div>
+        </div>
+
+        <!-- Duration -->
+        <div class="bg-slate-800 border border-slate-700 rounded-lg p-6">
+            <div class="text-sm text-slate-400 mb-1">Duration</div>
+            <div class="text-3xl font-bold font-mono text-slate-100">
+                {% if agent_trace %}
+                {{ "%.1f"|format((agent_trace|map(attribute='duration_ms')|sum) / 1000) }}s
+                {% else %}
+                0.0s
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Agent Pipeline -->
+    {% if agent_trace %}
+    <div class="bg-slate-800 border border-slate-700 rounded-lg p-6 mb-8">
+        <h2 class="text-xl font-semibold text-slate-100 mb-4 flex items-center">
+            <svg class="w-6 h-6 mr-2 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+            </svg>
+            Agent Pipeline
+        </h2>
+
+        <div class="space-y-3">
+            {% for trace in agent_trace %}
+            <div class="flex items-center justify-between p-4 bg-slate-900 rounded-lg">
+                <div class="flex items-center space-x-4">
+                    <!-- Status Icon -->
+                    <div class="flex-shrink-0">
+                        {% if trace.status == 'success' %}
+                        <svg class="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                        {% else %}
+                        <svg class="w-6 h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                        {% endif %}
+                    </div>
+
+                    <!-- Agent Name -->
+                    <div class="font-medium text-slate-100">
+                        {{ trace.agent.replace('_', ' ').title() }}
+                    </div>
+                </div>
+
+                <!-- Metrics -->
+                <div class="flex items-center space-x-6 text-sm font-mono">
+                    <div class="text-slate-400">
+                        <span class="text-slate-300">{{ "%.1f"|format(trace.duration_ms / 1000) }}s</span>
+                    </div>
+                    <div class="text-slate-400">
+                        {% if trace.tokens > 0 %}
+                        <span class="text-slate-300">{{ "{:,}".format(trace.tokens) }}</span> tokens
+                        {% else %}
+                        <span class="text-slate-500">computational</span>
+                        {% endif %}
+                    </div>
+                    <div class="text-slate-400">
+                        <span class="text-slate-300">${{ "%.4f"|format(trace.cost_usd) }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Feature Scores -->
+    {% if features and features.features %}
+    <div class="bg-slate-800 border border-slate-700 rounded-lg p-6 mb-8">
+        <h2 class="text-xl font-semibold text-slate-100 mb-4">Feature Scores</h2>
+
+        <div class="space-y-4">
+            {% for dimension, data in features.features.items() %}
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-slate-300 font-medium">{{ dimension.replace('_', ' ').title() }}</span>
+                    <span class="text-2xl font-bold font-mono text-accent">{{ data.score }}/10</span>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-full bg-slate-900 rounded-full h-2 mb-1">
+                    <div class="bg-accent rounded-full h-2" style="width: {{ data.score * 10 }}%"></div>
+                </div>
+
+                <p class="text-sm text-slate-400">{{ data.reason }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Visualizations -->
+    {% if visualizations and visualizations|length > 0 %}
+    <div class="bg-slate-800 border border-slate-700 rounded-lg p-6 mb-8">
+        <h2 class="text-xl font-semibold text-slate-100 mb-4">Visualizations</h2>
+
+        <div class="grid grid-cols-1 {% if visualizations|length > 1 %}lg:grid-cols-2{% endif %} gap-6">
+            {% for viz_path in visualizations %}
+            {% set viz_name = viz_path.split('/')[-1] %}
+            <div class="bg-slate-900 rounded-lg p-4 border border-slate-700">
+                <img
+                    src="/visualization/{{ company_name }}/{{ viz_name }}"
+                    alt="{{ viz_name.replace('_', ' ').replace('.png', '').title() }}"
+                    class="w-full rounded-lg"
+                    loading="lazy"
+                >
+                <p class="mt-2 text-sm text-slate-400 text-center">
+                    {{ viz_name.replace('_', ' ').replace('.png', '').title() }}
+                </p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Strategic Insights -->
+    {% if strategic_insights %}
+    <div class="bg-slate-800 border border-slate-700 rounded-lg p-6 mb-8">
+        <h2 class="text-xl font-semibold text-slate-100 mb-4">Strategic Insights</h2>
+
+        <div class="prose prose-invert prose-slate max-w-none">
+            <div class="text-slate-300 space-y-4" style="white-space: pre-wrap;">{{ strategic_insights }}</div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Competitors -->
+    {% if comparison_matrix %}
+    <div class="bg-slate-800 border border-slate-700 rounded-lg p-6 mb-8">
+        <h2 class="text-xl font-semibold text-slate-100 mb-4">Competitor Comparison</h2>
+
+        {% for dimension, scores in comparison_matrix.items() %}
+        <div class="mb-4 last:mb-0">
+            <h3 class="text-sm font-medium text-slate-400 mb-2">{{ dimension.replace('_', ' ').title() }}</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {% for company, score in scores.items() %}
+                <div class="bg-slate-900 rounded-lg p-3 {% if company == company_name %}border-2 border-accent{% else %}border border-slate-700{% endif %}">
+                    <div class="text-xs text-slate-400 mb-1">{{ company }}</div>
+                    <div class="text-lg font-bold font-mono {% if company == company_name %}text-accent{% else %}text-slate-300{% endif %}">
+                        {{ score }}/10
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Action Button -->
+    <div class="text-center mt-12">
+        <a href="/" class="inline-flex items-center justify-center bg-primary hover:bg-primary-hover text-white font-semibold py-3 px-8 rounded-lg transition-colors">
+            Analyze Another Company
+        </a>
+    </div>
+</div>
+{% endblock %}

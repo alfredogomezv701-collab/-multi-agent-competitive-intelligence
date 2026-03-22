@@ -1,8 +1,9 @@
 """FastAPI application for Competitive Intelligence Analyzer"""
 
-from fastapi import FastAPI, HTTPException, BackgroundTasks
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 from typing import Optional, Dict, Any, List
 from pathlib import Path
@@ -36,6 +37,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Configure Jinja2 templates
+templates = Jinja2Templates(directory="templates")
 
 # Thread-safe cache with TTL and LRU eviction
 class AnalysisCache:
@@ -230,8 +234,29 @@ def run_analysis_task(company_name: str, include_visualizations: bool) -> None:
 
 # API Endpoints
 
-@app.get("/")
-def read_root():
+@app.get("/", response_class=HTMLResponse)
+async def home(request: Request):
+    """Homepage with analysis form"""
+    # Get list of recent analyses (latest 9 for 3x3 grid)
+    all_analyses = analysis_cache.list_all()
+    # Sort by started_at descending (most recent first)
+    recent_analyses = sorted(
+        all_analyses,
+        key=lambda x: x.get("started_at", ""),
+        reverse=True
+    )[:9]
+
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={
+            "recent_analyses": recent_analyses
+        }
+    )
+
+
+@app.get("/api/health")
+def health_check():
     """Health check endpoint"""
     return {
         "service": "Competitive Intelligence API",
@@ -363,8 +388,37 @@ def get_result(company_name: str):
     return AnalysisResult(**result)
 
 
-@app.get("/report/{company_name}")
-def get_report(company_name: str):
+@app.get("/report/{company_name}", response_class=HTMLResponse)
+async def view_report(request: Request, company_name: str):
+    """
+    Display analysis results as an HTML page.
+
+    Shows complete analysis with visualizations, metrics, and insights.
+    """
+    result = analysis_cache.get(company_name)
+
+    if not result or result.get("status") != "completed":
+        # Redirect back to home if not ready
+        return RedirectResponse(url="/", status_code=303)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="report.html",
+        context={
+            "company_name": result.get("company_name"),
+            "total_cost": result.get("total_cost", 0.0),
+            "total_tokens": result.get("total_tokens", 0),
+            "agent_trace": result.get("agent_trace", []),
+            "visualizations": result.get("visualizations", []),
+            "strategic_insights": result.get("strategic_insights", ""),
+            "features": result.get("features"),
+            "comparison_matrix": result.get("comparison_matrix")
+        }
+    )
+
+
+@app.get("/download/{company_name}")
+def download_report(company_name: str):
     """
     Download the markdown report for a company analysis.
 
