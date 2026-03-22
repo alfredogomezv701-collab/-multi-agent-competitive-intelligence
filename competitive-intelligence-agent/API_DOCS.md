@@ -2,6 +2,15 @@
 
 RESTful API for running competitive intelligence analyses using multi-agent orchestration.
 
+## Enterprise Features
+
+✅ **Thread-Safe Cache** - Concurrent request handling with locking
+✅ **LRU Eviction** - Automatic cache management (max 100 entries)
+✅ **TTL Expiry** - 24-hour cache lifetime with auto-cleanup
+✅ **Request Deduplication** - Returns cached results for recent analyses (saves LLM costs)
+✅ **CORS Support** - Pre-configured for frontend integration
+✅ **Path Traversal Protection** - Whitelisted file access for security
+
 ## Quick Start
 
 ```bash
@@ -20,14 +29,17 @@ uvicorn api.main:app --reload
 GET /
 ```
 
-Returns API status and version.
+Returns API status, version, and cache metrics.
 
 **Response:**
 ```json
 {
   "service": "Competitive Intelligence API",
   "status": "healthy",
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "cache_size": 5,
+  "cache_max_size": 100,
+  "cache_ttl_hours": 24.0
 }
 ```
 
@@ -47,12 +59,29 @@ Content-Type: application/json
 
 Starts a background analysis job. Analysis takes 20-60 seconds.
 
-**Response:**
+**Request Deduplication:** If a completed analysis exists and is less than 24 hours old, the API returns the cached result immediately instead of running a new analysis. This saves LLM API costs.
+
+**Response (new analysis):**
 ```json
 {
   "company_name": "LangChain",
   "status": "pending",
-  "started_at": "2026-03-22T12:00:00"
+  "started_at": "2026-03-22T12:00:00",
+  "cached": false
+}
+```
+
+**Response (cached result):**
+```json
+{
+  "company_name": "LangChain",
+  "status": "completed",
+  "started_at": "2026-03-22T11:00:00",
+  "completed_at": "2026-03-22T11:00:30",
+  "report_path": "outputs/langchain_20260322_110000/report.md",
+  "total_cost": 0.0012,
+  "total_tokens": 5234,
+  "cached": true
 }
 ```
 
@@ -238,10 +267,41 @@ FastAPI provides automatic interactive API documentation:
 
 ## Architecture
 
+### Core Components
+
 - **Background Tasks:** Analyses run in background threads to avoid blocking API
-- **In-Memory Cache:** Results stored in memory (use Redis/database for production)
+- **Thread-Safe Cache:** Custom `AnalysisCache` class with `threading.Lock` for concurrent access
+- **LRU Eviction:** OrderedDict-based LRU with configurable max size (default: 100 entries)
+- **TTL Management:** Automatic expiry of entries older than 24 hours
 - **File Storage:** Reports and visualizations saved to `outputs/` directory
 - **Cost Tracking:** Full token and cost tracking per analysis (~$0.0012 per company)
+
+### Enterprise Features
+
+**1. Thread Safety**
+- All cache operations protected with locks
+- Safe for concurrent requests from multiple clients
+- No race conditions or data corruption
+
+**2. Cache Management**
+- **TTL:** Entries expire after 24 hours
+- **LRU:** Least recently used entries evicted when cache reaches max size
+- **Auto-cleanup:** Expired entries removed on every cache access
+
+**3. Request Deduplication**
+- Completed analyses cached for 24 hours
+- Subsequent requests return cached results instantly
+- Saves ~$0.0012 per duplicate request (LLM API costs)
+
+**4. Security**
+- **CORS:** Pre-configured allowed origins for frontend integration
+- **Path Traversal Protection:** Whitelist validation for file downloads
+- **Path Resolution Check:** Ensures served files are within expected directories
+
+**5. Observability**
+- Health endpoint reports cache metrics
+- Structured logging with request details
+- Full analysis trace with per-agent costs
 
 ## Error Handling
 
