@@ -239,10 +239,10 @@ async def home(request: Request):
     """Homepage with analysis form"""
     # Get list of recent analyses (latest 9 for 3x3 grid)
     all_analyses = analysis_cache.list_all()
-    # Sort by started_at descending (most recent first)
+    # Sort by started_at descending (most recent first), handling None values
     recent_analyses = sorted(
         all_analyses,
-        key=lambda x: x.get("started_at", ""),
+        key=lambda x: x.get("started_at") or "0000-00-00",
         reverse=True
     )[:9]
 
