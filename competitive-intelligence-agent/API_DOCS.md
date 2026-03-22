@@ -303,6 +303,28 @@ FastAPI provides automatic interactive API documentation:
 - Structured logging with request details
 - Full analysis trace with per-agent costs
 
+## Scoring Methodology
+
+All companies are evaluated on **5 standardized dimensions** using a consistent **0-10 scoring rubric**:
+
+1. **Agent Framework** - Agent orchestration and workflow capabilities
+2. **Observability** - Monitoring, debugging, and tracing tools
+3. **Deployment** - Infrastructure and deployment support
+4. **Integrations** - Ecosystem breadth and integration options
+5. **Documentation** - Documentation quality and completeness
+
+Each score is evidence-based and includes reasoning. Scores are reproducible and auditable.
+
+**For detailed rubric criteria and scoring examples, see:**
+📄 [SCORING_METHODOLOGY.md](SCORING_METHODOLOGY.md)
+
+**Quick Reference:**
+- **9-10:** Industry leading, best-in-class
+- **7-8:** Strong capability, competitive
+- **5-6:** Adequate/basic, room for improvement
+- **3-4:** Limited capability, gaps
+- **0-2:** Minimal or no capability
+
 ## Error Handling
 
 All endpoints return appropriate HTTP status codes:
