@@ -168,7 +168,7 @@ class AnalysisStatus(BaseModel):
     """Response model for analysis status"""
     company_name: str
     status: str  # "running", "completed", "failed"
-    started_at: str
+    started_at: Optional[str] = None
     completed_at: Optional[str] = None
     report_path: Optional[str] = None
     total_cost: Optional[float] = None
