@@ -17,10 +17,10 @@
     <!-- Company Header -->
     <div class="mb-8">
         <h1 class="text-4xl font-bold text-slate-100 mb-2">{{ company_name }}</h1>
-        {% if features and features.features %}
+        {% if features and features.get('features') %}
         <div class="flex items-baseline space-x-2">
             <span class="text-2xl font-bold text-accent font-mono">
-                {{ "%.1f"|format((features.features.values()|map(attribute='score')|sum) / (features.features|length)) }}/10
+                {{ "%.1f"|format((features.get('features', {}).values()|map(attribute='score')|sum) / (features.get('features', {})|length)) }}/10
             </span>
             <span class="text-slate-500">Overall Score</span>
         </div>
@@ -70,7 +70,7 @@
                 <div class="flex items-center space-x-4">
                     <!-- Status Icon -->
                     <div class="flex-shrink-0">
-                        {% if trace.status == 'success' %}
+                        {% if trace.get('status') == 'success' %}
                         <svg class="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                         </svg>
@@ -83,24 +83,24 @@
 
                     <!-- Agent Name -->
                     <div class="font-medium text-slate-100">
-                        {{ trace.agent.replace('_', ' ').title() }}
+                        {{ trace.get('agent', 'unknown').replace('_', ' ').title() }}
                     </div>
                 </div>
 
                 <!-- Metrics -->
                 <div class="flex items-center space-x-6 text-sm font-mono">
                     <div class="text-slate-400">
-                        <span class="text-slate-300">{{ "%.1f"|format(trace.duration_ms / 1000) }}s</span>
+                        <span class="text-slate-300">{{ "%.1f"|format(trace.get('duration_ms', 0) / 1000) }}s</span>
                     </div>
                     <div class="text-slate-400">
-                        {% if trace.tokens > 0 %}
-                        <span class="text-slate-300">{{ "{:,}".format(trace.tokens) }}</span> tokens
+                        {% if trace.get('tokens', 0) > 0 %}
+                        <span class="text-slate-300">{{ "{:,}".format(trace.get('tokens', 0)) }}</span> tokens
                         {% else %}
                         <span class="text-slate-500">computational</span>
                         {% endif %}
                     </div>
                     <div class="text-slate-400">
-                        <span class="text-slate-300">${{ "%.4f"|format(trace.cost_usd) }}</span>
+                        <span class="text-slate-300">${{ "%.4f"|format(trace.get('cost_usd', 0.0)) }}</span>
                     </div>
                 </div>
             </div>
@@ -110,24 +110,24 @@
     {% endif %}
 
     <!-- Feature Scores -->
-    {% if features and features.features %}
+    {% if features and features.get('features') %}
     <div class="bg-slate-800 border border-slate-700 rounded-lg p-6 mb-8">
         <h2 class="text-xl font-semibold text-slate-100 mb-4">Feature Scores</h2>
 
         <div class="space-y-4">
-            {% for dimension, data in features.features.items() %}
+            {% for dimension, data in features.get('features', {}).items() %}
             <div>
                 <div class="flex items-center justify-between mb-2">
                     <span class="text-slate-300 font-medium">{{ dimension.replace('_', ' ').title() }}</span>
-                    <span class="text-2xl font-bold font-mono text-accent">{{ data.score }}/10</span>
+                    <span class="text-2xl font-bold font-mono text-accent">{{ data.get('score', 0) }}/10</span>
                 </div>
 
                 <!-- Progress Bar -->
                 <div class="w-full bg-slate-900 rounded-full h-2 mb-1">
-                    <div class="bg-accent rounded-full h-2" style="width: {{ data.score * 10 }}%"></div>
+                    <div class="bg-accent rounded-full h-2" style="width: {{ data.get('score', 0) * 10 }}%"></div>
                 </div>
 
-                <p class="text-sm text-slate-400">{{ data.reason }}</p>
+                <p class="text-sm text-slate-400">{{ data.get('reason', '') }}</p>
             </div>
             {% endfor %}
         </div>
@@ -141,13 +141,14 @@
 
         <div class="grid grid-cols-1 {% if visualizations|length > 1 %}lg:grid-cols-2{% endif %} gap-6">
             {% for viz_path in visualizations %}
-            {% set viz_name = viz_path.split('/')[-1] %}
+            {% set viz_name = viz_path.split('\\')[-1] if '\\' in viz_path else viz_path.split('/')[-1] %}
             <div class="bg-slate-900 rounded-lg p-4 border border-slate-700">
                 <img
                     src="/visualization/{{ company_name }}/{{ viz_name }}"
                     alt="{{ viz_name.replace('_', ' ').replace('.png', '').title() }}"
                     class="w-full rounded-lg"
                     loading="lazy"
+                    onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.textContent='Image failed to load: {{ viz_name }}';"
                 >
                 <p class="mt-2 text-sm text-slate-400 text-center">
                     {{ viz_name.replace('_', ' ').replace('.png', '').title() }}
@@ -163,8 +164,8 @@
     <div class="bg-slate-800 border border-slate-700 rounded-lg p-6 mb-8">
         <h2 class="text-xl font-semibold text-slate-100 mb-4">Strategic Insights</h2>
 
-        <div class="prose prose-invert prose-slate max-w-none">
-            <div class="text-slate-300 space-y-4" style="white-space: pre-wrap;">{{ strategic_insights }}</div>
+        <div class="prose prose-invert prose-slate max-w-none text-slate-300">
+            {{ strategic_insights|markdown|safe }}
         </div>
     </div>
     {% endif %}

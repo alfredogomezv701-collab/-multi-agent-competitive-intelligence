@@ -28,17 +28,17 @@ def should_retry_research(state: CompetitiveState) -> Literal["extract", "resear
 
     if state.get("research_data"):
         # Success - move to feature extraction
-        logger.info("✓ Research successful, proceeding to feature extraction")
+        logger.info("[OK] Research successful, proceeding to feature extraction")
         return "extract"
 
     attempts = state.get("research_attempts", 0)
     if attempts < 3:
         # Retry research
-        logger.warning(f"⟳ Research attempt {attempts} failed, retrying... Error: {state.get('error', 'Unknown')}")
+        logger.warning(f"[RETRY] Research attempt {attempts} failed, retrying... Error: {state.get('error', 'Unknown')}")
         return "research"
 
     # Failed after max attempts
-    logger.error(f"✗ Research failed after 3 attempts, ending workflow. Final error: {state.get('error', 'Unknown')}")
+    logger.error(f"[ERROR] Research failed after 3 attempts, ending workflow. Final error: {state.get('error', 'Unknown')}")
     state["status"] = "failed"
     return "end"
 
@@ -54,20 +54,20 @@ def should_retry_comparison(state: CompetitiveState) -> Literal["visualize", "co
     if state.get("comparison_matrix"):
         # Success - proceed to visualization if enabled
         if state.get("include_visualizations", True):
-            logger.info("✓ Comparison successful, proceeding to visualization")
+            logger.info("[OK] Comparison successful, proceeding to visualization")
             return "visualize"
         else:
-            logger.info("✓ Comparison successful, skipping visualization (disabled)")
+            logger.info("[OK] Comparison successful, skipping visualization (disabled)")
             return "strategy"
 
     attempts = state.get("comparison_attempts", 0)
     if attempts < 2:
         # Retry comparison
-        logger.warning(f"⟳ Comparison attempt {attempts} failed, retrying...")
+        logger.warning(f"[RETRY] Comparison attempt {attempts} failed, retrying...")
         return "comparison"
 
     # Failed after max attempts - skip visualization, go to strategy
-    logger.warning("⚠ Comparison failed after 2 attempts, skipping to strategy")
+    logger.warning("[ERROR] Comparison failed after 2 attempts, skipping to strategy")
     return "strategy"
 
 
@@ -128,7 +128,7 @@ def create_workflow() -> StateGraph:
     # Strategy -> END (workflow complete)
     workflow.add_edge("strategy", END)
 
-    logger.info("✓ LangGraph workflow built successfully")
+    logger.info("[OK] LangGraph workflow built successfully")
     return workflow
 
 
@@ -204,7 +204,7 @@ def analyze_company(
         return final_state
 
     except Exception as e:
-        logger.error(f"✗ Workflow failed with exception: {e}")
+        logger.error(f"[ERROR] Workflow failed with exception: {e}")
 
         # Return partial state with error
         initial_state["status"] = "failed"
@@ -311,7 +311,7 @@ def save_report(state: Dict[str, Any], output_file: str = None) -> str:
 
     for trace in state.get("agent_trace", []):
         agent = trace.get("agent", "unknown").replace("_", " ").title()
-        status = "✓" if trace.get("status") == "success" else "✗"
+        status = "[OK]" if trace.get("status") == "success" else "[ERROR]"
         duration = trace.get("duration_ms", 0)
         tokens = trace.get("tokens", 0)
         cost = trace.get("cost_usd", 0.0)

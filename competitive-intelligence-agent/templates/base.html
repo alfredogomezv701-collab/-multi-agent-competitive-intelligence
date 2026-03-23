@@ -45,6 +45,49 @@
         .font-mono {
             font-family: 'JetBrains Mono', monospace;
         }
+        /* Custom markdown prose styling for dark theme */
+        .prose h1, .prose h2, .prose h3, .prose h4 {
+            color: #f1f5f9;
+            font-weight: 600;
+            margin-top: 1.5em;
+            margin-bottom: 0.5em;
+        }
+        .prose h2 {
+            font-size: 1.5em;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 0.3em;
+        }
+        .prose h3 {
+            font-size: 1.25em;
+        }
+        .prose p {
+            margin-bottom: 1em;
+            line-height: 1.7;
+        }
+        .prose ul, .prose ol {
+            margin-left: 1.5em;
+            margin-bottom: 1em;
+        }
+        .prose li {
+            margin-bottom: 0.5em;
+        }
+        .prose strong {
+            color: #14b8a6;
+            font-weight: 600;
+        }
+        .prose code {
+            background-color: #1e293b;
+            padding: 0.2em 0.4em;
+            border-radius: 0.25rem;
+            font-size: 0.875em;
+        }
+        .prose pre {
+            background-color: #1e293b;
+            padding: 1em;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            margin-bottom: 1em;
+        }
     </style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen">

@@ -58,7 +58,7 @@ def research_agent(state: Dict[str, Any]) -> Dict[str, Any]:
         company_name = state["company_name"]
         attempts = state.get("research_attempts", 0)
 
-        logger.info(f"🔍 Research Agent starting: {company_name} (attempt {attempts + 1})")
+        logger.info(f"[RESEARCH] Research Agent starting: {company_name} (attempt {attempts + 1})")
         start_time = time.time()
     except Exception as e:
         logger.error(f"[CRITICAL] research_agent initialization failed: {e}")
@@ -132,17 +132,17 @@ def research_agent(state: Dict[str, Any]) -> Dict[str, Any]:
             "sources": len(research_data.get("sources", []))
         })
 
-        logger.info(f"✓ Research completed: {len(research_data.get('products', []))} products, {tokens_used} tokens, ${cost_usd:.4f}, {duration_ms:.0f}ms")
+        logger.info(f"[OK] Research completed: {len(research_data.get('products', []))} products, {tokens_used} tokens, ${cost_usd:.4f}, {duration_ms:.0f}ms")
         return state
 
     except json.JSONDecodeError as e:
-        logger.error(f"✗ Failed to parse JSON from LLM: {e}")
+        logger.error(f"[ERROR] Failed to parse JSON from LLM: {e}")
         state["research_attempts"] = attempts + 1
         state["error"] = f"JSON parsing error: {str(e)}"
         return state
 
     except Exception as e:
-        logger.error(f"✗ Research failed: {e}")
+        logger.error(f"[ERROR] Research failed: {e}")
         state["research_attempts"] = attempts + 1
         state["error"] = str(e)
         return state
@@ -158,7 +158,7 @@ if __name__ == "__main__":
     result_state = research_agent(test_state)
 
     if result_state.get("research_data"):
-        print("✓ Research successful!")
+        print("[OK] Research successful!")
         print(json.dumps(result_state["research_data"], indent=2))
     else:
-        print(f"✗ Research failed: {result_state.get('error')}")
+        print(f"[ERROR] Research failed: {result_state.get('error')}")

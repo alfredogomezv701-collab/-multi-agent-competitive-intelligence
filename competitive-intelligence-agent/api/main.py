@@ -11,6 +11,7 @@ from collections import OrderedDict
 import logging
 import threading
 from datetime import datetime, timedelta
+import markdown
 
 from src.graph import analyze_company, save_report
 
@@ -40,6 +41,15 @@ app.add_middleware(
 
 # Configure Jinja2 templates
 templates = Jinja2Templates(directory="templates")
+
+# Add markdown filter to Jinja2
+def markdown_filter(text):
+    """Convert markdown to HTML"""
+    if not text:
+        return ""
+    return markdown.markdown(text, extensions=['extra', 'nl2br'])
+
+templates.env.filters['markdown'] = markdown_filter
 
 # Thread-safe cache with TTL and LRU eviction
 class AnalysisCache:

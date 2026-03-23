@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Environment
+.env
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Project specific
+outputs/
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Internal documentation (keep locally for future improvements)
+ISSUES_FOUND.md
+THREADING_ANALYSIS.md
+UI_TEST_RESULTS.md
+CODE_REVIEW.md
+SETUP_INSTRUCTIONS.md
+
+# Test/debug scripts (not part of main application)
+test_*.py
+generate_portfolio.py
+generate_clean_portfolio.py
